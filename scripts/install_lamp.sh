@@ -10,6 +10,7 @@ if dpkg -s apache2 >/dev/null 2>&1; then
 	echo "Apache ya esta instalado"
 else
 	apt install apache2 -y
+fi
 
 # Instala PHP y sus extensiones:
 #   libapache2-mod-php permite que Apache ejecute PHP
