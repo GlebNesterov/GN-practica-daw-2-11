@@ -75,7 +75,3 @@ La API de WordPress devuelve las claves en varias líneas, una por `define(...)`
 
 - El archivo `scripts/.env` contiene contraseñas y **no se sube**: está en `.gitignore`. En el repositorio solo hay `scripts/.env.example` con valores de ejemplo.
 - Los paquetes de copia (`*.tar.gz`, `*.sql`) tampoco se suben.
-
-## Licencia y referencias
-
-Práctica adaptada de la «Práctica 1.6: Instalación de WordPress en AWS EC2» de José Juan Sánchez Hernández (<https://josejuansanchez.org/iaw/practica-01-06/>), con licencia CC BY-NC-SA 4.0.
