@@ -1,1 +1,81 @@
-# GN-practica-daw-2-11
+# Práctica 2.4 · Despliegue automatizado de WordPress en AWS EC2
+
+Despliegue de WordPress en una instancia EC2 (Ubuntu Server 24.04 LTS) con scripts, HTTPS con certificado autofirmado y, en la Parte B, réplica en la instancia de un compañero.
+
+> **Estado:** trabajo en curso. Están documentados la preparación en AWS, el certificado HTTPS (A3) y el despliegue de WordPress en la raíz (A4). Los apartados marcados como *pendiente* se irán completando.
+
+## Estado de la práctica
+
+| Apartado | Descripción | Estado |
+|---|---|---|
+| Preparación | Instancia EC2, grupo de seguridad e IP elástica | Hecho |
+| A1 | Fichero `.env` | Pendiente de documentar |
+| A2 | `install_lamp.sh` | Pendiente de documentar |
+| A3 | `setup_https.sh` (certificado autofirmado) | Hecho (falta captura del navegador) |
+| A4 | `deploy_wordpress_root_directory.sh` | Hecho |
+| A5 | `deploy_wordpress_own_directory.sh` | Pendiente |
+| A6 | Seguridad con `.htaccess` | Pendiente |
+| A7 | Instalación y contenido de WordPress | Pendiente |
+| B1–B3 | Backup, restauración y réplica cruzada | Pendiente |
+| B4 | Preguntas | Pendiente |
+
+## Preparación en AWS
+
+- Instancia EC2 `GN-practica-2-4` con Ubuntu Server 24.04 LTS.
+- Grupo de seguridad con los puertos 22 (SSH), 80 (HTTP) y 443 (HTTPS) abiertos.
+- IP elástica asociada a la instancia: `184.193.205.253`. Es la dirección del sitio y la que lleva el certificado.
+
+**Instancia**
+
+![Resumen de la instancia](capturas/00-preparacion-instancia.png)
+
+**Reglas del grupo de seguridad**
+
+![Reglas de entrada del grupo de seguridad](capturas/01-preparacion-grupo-seguridad.png)
+
+**IP elástica**
+
+![IP elástica asociada](capturas/02-preparacion-ip-elastica.png)
+
+## A3. HTTPS con certificado autofirmado
+
+No hay dominio, así que se genera con OpenSSL un certificado autofirmado cuyo `subjectAltName` lleva la IP elástica (los navegadores validan el SAN, no el CN). Después se activan el módulo `ssl` y el sitio `default-ssl`, y se redirige HTTP a HTTPS.
+
+**Certificado y SAN con la IP elástica**
+
+![Salida de openssl x509 con el SAN](capturas/03-A3-openssl-certificado-san.png)
+
+**Redirección 301 de HTTP a HTTPS**
+
+![curl -I a http con respuesta 301](capturas/04-A3-curl-redireccion-301.png)
+
+- *Pendiente:* captura del certificado en el navegador.
+
+## A4. Despliegue de WordPress en `/var/www/html`
+
+`deploy_wordpress_root_directory.sh` descarga WordPress, crea la base de datos y el usuario, genera `wp-config.php` con `sed`, renueva las security keys, copia los `.htaccess`, ajusta propietario y permisos y reinicia Apache.
+
+**Contenido de `/var/www/html`**
+
+![ls -a en /var/www/html](capturas/05-A4-ls-var-www-html.png)
+
+**Primera ejecución: listado y comprobación de `wp-config.php`**
+
+![Primera ejecución del script](capturas/06-A4-primera-ejecucion-ls-wp-config.png)
+
+**Segunda ejecución: el script detecta la instalación y no la repite**
+
+![Segunda ejecución del script](capturas/07-A4-segunda-ejecucion.png)
+
+### ¿Por qué hace falta `tr '\n' ' '` con las security keys?
+
+La API de WordPress devuelve las claves en varias líneas, una por `define(...)`. El comando `a` de `sed` recibe el texto en una sola orden, y un salto de línea sin escapar la termina antes de tiempo, de modo que el resto se interpretaría como órdenes sueltas y el comando fallaría. Con `tr '\n' ' '` las claves quedan en una sola línea y `sed` las inserta de una vez. Además, `tr / _` evita que una `/` dentro de las claves se confunda con un separador de `sed`.
+
+## Seguridad del repositorio
+
+- El archivo `scripts/.env` contiene contraseñas y **no se sube**: está en `.gitignore`. En el repositorio solo hay `scripts/.env.example` con valores de ejemplo.
+- Los paquetes de copia (`*.tar.gz`, `*.sql`) tampoco se suben.
+
+## Licencia y referencias
+
+Práctica adaptada de la «Práctica 1.6: Instalación de WordPress en AWS EC2» de José Juan Sánchez Hernández (<https://josejuansanchez.org/iaw/practica-01-06/>), con licencia CC BY-NC-SA 4.0.
