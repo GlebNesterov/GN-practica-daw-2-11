@@ -2,24 +2,22 @@
 
 Despliegue de WordPress en una instancia EC2 (Ubuntu Server 24.04 LTS) con scripts, HTTPS con certificado autofirmado y, en la Parte B, réplica en la instancia de un compañero.
 
-> **Estado:** trabajo en curso. Están documentados la preparación en AWS, el certificado HTTPS (A3) y el despliegue de WordPress en la raíz (A4). Los apartados marcados como *pendiente* se irán completando.
+> **Estado:** trabajo en curso. Cada apartado sigue la tabla de capturas del enunciado. Lo marcado como *pendiente* se irá completando.
 
-## Estado de la práctica
+## Índice y estado
 
-| Apartado | Descripción | Estado |
+| Paso | Capturas requeridas | Estado |
 |---|---|---|
-| Preparación | Instancia EC2, grupo de seguridad e IP elástica | Hecho |
-| A1 | Fichero `.env` | Pendiente de documentar |
-| A2 | `install_lamp.sh` | Pendiente de documentar |
-| A3 | `setup_https.sh` (certificado autofirmado) | Hecho (falta captura del navegador) |
-| A4 | `deploy_wordpress_root_directory.sh` | Hecho |
-| A5 | `deploy_wordpress_own_directory.sh` | Pendiente |
-| A6 | Seguridad con `.htaccess` | Pendiente |
-| A7 | Instalación y contenido de WordPress | Pendiente |
-| B1–B3 | Backup, restauración y réplica cruzada | Pendiente |
-| B4 | Preguntas | Pendiente |
+| [Preparación](#preparación) | Instancia, grupo de seguridad e IP elástica asociada | Hecho |
+| [A3](#a3-https-con-certificado-autofirmado) | `openssl s_client` con el SAN de la IP, certificado en el navegador, `curl -I http://IP` con la redirección 301 | Hecho |
+| [A4, A5](#a4-a5-despliegue-de-wordpress) | `ls -l` de `/var/www/html` y de `wp-config.php`; segunda ejecución sin errores | Hecho |
+| [A6](#a6-seguridad-con-htaccess) | `curl -I` sobre `wp-config.php` con el 403; 403 en `wp-login.php` desde otra IP | Pendiente |
+| [A7](#a7-instalación-y-contenido) | Entrada con enlace permanente | Pendiente |
+| [B1, B2](#b1-y-b2-backup-y-restauración) | Salida de `backup_wordpress.sh` y de `restore_wordpress.sh` | Pendiente |
+| [B3](#b3-réplica-cruzada) | `https://IP_COMPAÑERO` con el contenido y salida de `grep -c` | Pendiente |
+| [B4](#b4-preguntas) | Respuestas a las 6 preguntas | Pendiente |
 
-## Preparación en AWS
+## Preparación
 
 - Instancia EC2 `GN-practica-2-4` con Ubuntu Server 24.04 LTS.
 - Grupo de seguridad con los puertos 22 (SSH), 80 (HTTP) y 443 (HTTPS) abiertos.
@@ -39,9 +37,9 @@ Despliegue de WordPress en una instancia EC2 (Ubuntu Server 24.04 LTS) con scrip
 
 ## A3. HTTPS con certificado autofirmado
 
-No hay dominio, así que se genera con OpenSSL un certificado autofirmado cuyo `subjectAltName` lleva la IP elástica (los navegadores validan el SAN, no el CN). Después se activan el módulo `ssl` y el sitio `default-ssl`, y se redirige HTTP a HTTPS.
+No hay dominio, así que `setup_https.sh` genera con OpenSSL un certificado autofirmado cuyo `subjectAltName` lleva la IP elástica (los navegadores validan el SAN, no el CN). Después activa el módulo `ssl` y el sitio `default-ssl`, comprueba la sintaxis con `apache2ctl configtest` y redirige HTTP a HTTPS.
 
-**Certificado y SAN con la IP elástica**
+**Certificado y SAN con la IP elástica** (leído con `openssl x509` sobre el fichero del certificado)
 
 ![Salida de openssl x509 con el SAN](capturas/03-A3-openssl-certificado-san.png)
 
@@ -49,9 +47,13 @@ No hay dominio, así que se genera con OpenSSL un certificado autofirmado cuyo `
 
 ![curl -I a http con respuesta 301](capturas/04-A3-curl-redireccion-301.png)
 
-- *Pendiente:* captura del certificado en el navegador.
+**Pendiente:**
+- Salida de `openssl s_client -connect IP:443` con el SAN (la captura actual usa `openssl x509` sobre el fichero).
+- Captura del certificado en el navegador.
 
-## A4. Despliegue de WordPress en `/var/www/html`
+## A4, A5. Despliegue de WordPress
+
+### A4. WordPress en `/var/www/html`
 
 `deploy_wordpress_root_directory.sh` descarga WordPress, crea la base de datos y el usuario, genera `wp-config.php` con `sed`, renueva las security keys, copia los `.htaccess`, ajusta propietario y permisos y reinicia Apache.
 
@@ -67,11 +69,45 @@ No hay dominio, así que se genera con OpenSSL un certificado autofirmado cuyo `
 
 ![Segunda ejecución del script](capturas/07-A4-segunda-ejecucion.png)
 
-### ¿Por qué hace falta `tr '\n' ' '` con las security keys?
+#### ¿Por qué hace falta `tr '\n' ' '` con las security keys?
 
 La API de WordPress devuelve las claves en varias líneas, una por `define(...)`. El comando `a` de `sed` recibe el texto en una sola orden, y un salto de línea sin escapar la termina antes de tiempo, de modo que el resto se interpretaría como órdenes sueltas y el comando fallaría. Con `tr '\n' ' '` las claves quedan en una sola línea y `sed` las inserta de una vez. Además, `tr / _` evita que una `/` dentro de las claves se confunda con un separador de `sed`.
+
+### A5. WordPress en su propio directorio
+
+**Pendiente** (solo si se elige este modo en lugar de A4): `ls -l` de `/var/www/html` y de `wp-config.php`, y segunda ejecución sin errores.
+
+## A6. Seguridad con `.htaccess`
+
+**Pendiente:**
+- `curl -I` sobre `wp-config.php` con la respuesta 403.
+- Captura del 403 en `wp-login.php` desde otra IP (por ejemplo, desde el móvil con datos móviles).
+
+## A7. Instalación y contenido
+
+**Pendiente:** captura de una entrada con enlace permanente.
+
+## B1 y B2. Backup y restauración
+
+**Pendiente:**
+- Salida de `backup_wordpress.sh` en la instancia de origen.
+- Salida de `restore_wordpress.sh` en la instancia del compañero.
+
+## B3. Réplica cruzada
+
+**Pendiente:**
+- Captura de `https://IP_COMPAÑERO` con mi contenido.
+- Salida de `curl -sk https://IP_COMPAÑERO/ | grep -c MI_IP` (debe dar 0).
+
+## B4. Preguntas
+
+**Pendiente:** respuestas a las 6 preguntas del enunciado.
 
 ## Seguridad del repositorio
 
 - El archivo `scripts/.env` contiene contraseñas y **no se sube**: está en `.gitignore`. En el repositorio solo hay `scripts/.env.example` con valores de ejemplo.
 - Los paquetes de copia (`*.tar.gz`, `*.sql`) tampoco se suben.
+
+## Licencia y referencias
+
+Práctica adaptada de la «Práctica 1.6: Instalación de WordPress en AWS EC2» de José Juan Sánchez Hernández (<https://josejuansanchez.org/iaw/practica-01-06/>), con licencia CC BY-NC-SA 4.0.
