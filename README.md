@@ -47,9 +47,9 @@ No hay dominio, así que `setup_https.sh` genera con OpenSSL un certificado auto
 
 ![curl -I a http con respuesta 301](capturas/04-A3-curl-redireccion-301.png)
 
-**Pendiente:**
-- Salida de `openssl s_client -connect IP:443` con el SAN (la captura actual usa `openssl x509` sobre el fichero).
-- Captura del certificado en el navegador.
+**Certificado en el navegador:**
+Salida de `openssl s_client -connect IP:443` con el SAN (la captura actual usa `openssl x509` sobre el fichero).
+![Certificado en el navegador](capturas/certificadoEnNavegador.png)
 
 ## A4, A5. Despliegue de WordPress
 
@@ -75,7 +75,8 @@ La API de WordPress devuelve las claves en varias líneas, una por `define(...)`
 
 ### A5. WordPress en su propio directorio
 
-**Pendiente** (solo si se elige este modo en lugar de A4): `ls -l` de `/var/www/html` y de `wp-config.php`, y segunda ejecución sin errores.
+No se ha usado este modo: el despliegue se hizo en la raíz (A4). El script
+`scripts/deploy_wordpress_own_directory.sh` está en el repositorio.
 
 ## A6. Seguridad con `.htaccess`
 
